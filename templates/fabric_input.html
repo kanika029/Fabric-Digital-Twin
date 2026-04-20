@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add New Fabric - AI Fabric Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* General Styles */
+        body { 
+            font-family: 'Times New Roman', serif; 
+            margin: 0; 
+            background-color: #121212; 
+            color: #e0e0e0; 
+        }
+        header { 
+            background-color: #1f1f1f; 
+            color: #fff; 
+            padding: 15px 0; 
+            text-align: center; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        header h1 { 
+            margin: 0; 
+            font-size: 26px; 
+        }
+        nav { 
+            background-color: #1a1a1a; 
+            padding: 10px; 
+            text-align: center; 
+            border-bottom: 1px solid #333; 
+        }
+        nav a { 
+            margin: 0 12px; 
+            text-decoration: none; 
+            color: #4dabf7; 
+            font-weight: bold; 
+            transition: all 0.3s ease; 
+        }
+        nav a:hover { 
+            color: #82c0ff; 
+            text-decoration: underline; 
+            transform: scale(1.05);
+        }
+        main { 
+            max-width: 650px; 
+            margin: 30px auto; 
+            background-color: #1e1e1e; 
+            padding: 25px; 
+            border-radius: 8px; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.5); 
+        }
+
+        /* Form Styles */
+        form label { 
+            display: block; 
+            margin-top: 15px; 
+            font-weight: bold; 
+        }
+        form input, form select, form textarea { 
+            width: 100%; 
+            padding: 10px; 
+            margin-top: 5px; 
+            border-radius: 4px; 
+            border: 1px solid #444; 
+            background-color: #2a2a2a; 
+            color: #e0e0e0; 
+        }
+        form input::placeholder, form textarea::placeholder { 
+            color: #aaa; 
+        }
+        button { 
+            margin-top: 20px; 
+            padding: 12px 25px; 
+            background-color: #4dabf7; 
+            color: #121212; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-weight: bold;
+            font-size: 16px;
+            transition: background-color 0.3s ease;
+        }
+        button:hover { 
+            background-color: #339af0; 
+        }
+
+        /* Composition fields */
+        #composition-fields input { 
+            width: calc(100% - 10px); 
+            background-color: #2a2a2a; 
+            border: 1px solid #444; 
+            color: #e0e0e0; 
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Add New Fabric</h1>
+</header>
+
+<nav>
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('fabric_passport') }}">Fabric Passport</a>
+    <a href="{{ url_for('fabric_comparison') }}">Compare Fabrics</a>
+</nav>
+
+<main>
+<form action="{{ url_for('submit_fabric') }}" method="POST" enctype="multipart/form-data">
+    <label for="fabric_name">Fabric Name:</label>
+    <input type="text" id="fabric_name" name="fabric_name" placeholder="Enter fabric name" required>
+
+    <label for="category">Category:</label>
+    <select id="category" name="category" required>
+        <option value="">-- Select Category --</option>
+        <option value="Apparel">Apparel</option>
+        <option value="Home Textile">Home Textile</option>
+        <option value="Industrial">Industrial</option>
+        <option value="Accessories">Accessories</option>
+    </select>
+
+    <label for="fabric_type">Fabric Type:</label>
+    <select id="fabric_type" name="fabric_type" required onchange="showCompositionFields(this.value)">
+        <option value="">-- Select Type --</option>
+        <option value="Cotton">Cotton (Single)</option>
+        <option value="Polyester">Polyester (Single)</option>
+        <option value="Cotton_Poly">Cotton + Polyester (Blend)</option>
+        <option value="Wool_Silk">Wool + Silk (Blend)</option>
+    </select>
+
+    <div id="composition-fields"></div>
+
+    <label for="usage">Usage:</label>
+    <input type="text" id="usage" name="usage" placeholder="e.g., Shirts, Jackets" required>
+
+    <label for="description">Description:</label>
+    <textarea id="description" name="description" rows="3" placeholder="Enter fabric description" required></textarea>
+
+    <label for="fabric_image">Upload Fabric Image (Optional):</label>
+    <input type="file" id="fabric_image" name="fabric_image" accept="image/*">
+
+    <button type="submit">Add Fabric</button>
+</form>
+</main>
+
+<script>
+function showCompositionFields(value) {
+    const container = document.getElementById('composition-fields');
+    container.innerHTML = '';
+    if(value.includes('_')) {
+        const parts = value.split('_');
+        parts.forEach(part => {
+            const label = document.createElement('label');
+            label.innerText = `Composition of ${part} (%)`;
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.name = `composition_${part}`;
+            input.min = 0;
+            input.max = 100;
+            input.required = true;
+            container.appendChild(label);
+            container.appendChild(input);
+        });
+    } else {
+        const label = document.createElement('label');
+        label.innerText = `Composition of ${value} (%)`;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.name = 'composition';
+        input.min = 0;
+        input.max = 100;
+        input.required = true;
+        container.appendChild(label);
+        container.appendChild(input);
+    }
+}
+</script>
+
+</body>
+</html>

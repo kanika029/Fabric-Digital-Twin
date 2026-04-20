@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fabric Behaviour Simulation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { 
+            font-family: 'Times New Roman', serif; 
+            margin: 0; 
+            background-color: #121212; 
+            color: #e0e0e0; 
+        }
+        header { 
+            background-color: #1f1f1f; 
+            padding: 15px; 
+            text-align: center; 
+            color: #fff; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        header h1 { margin:0; font-size:26px; }
+        nav { text-align:center; background-color:#1a1a1a; padding:10px; border-bottom:1px solid #333; }
+        nav a { margin:0 12px; text-decoration:none; font-weight:bold; color:#4dabf7; transition: all 0.3s ease; }
+        nav a:hover { color:#82c0ff; text-decoration:underline; transform:scale(1.05); }
+
+        .container { display:flex; flex-wrap:wrap; gap:20px; padding:20px; }
+        .sim-box, .rec-box { 
+            background-color:#1e1e1e; border-radius:8px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.5); 
+        }
+        .sim-box { flex:2 1 450px; }
+        .rec-box { flex:1 1 250px; }
+
+        label { display:block; margin:12px 0 5px; font-weight:bold; }
+        input[type=number], select, input[type=text] {
+            width:100%; padding:10px; border:1px solid #444; border-radius:5px; background-color:#2a2a2a; color:#e0e0e0;
+        }
+        input::placeholder { color:#aaa; }
+
+        button { margin-top:15px; padding:12px 18px; background-color:#4dabf7; color:#121212; border:none; border-radius:5px; cursor:pointer; font-weight:bold; transition:background 0.3s ease; }
+        button:hover { background-color:#339af0; }
+
+        #recommendList { list-style:none; padding-left:0; margin-top:10px; }
+        #recommendList li { margin:5px 0; background:#2a2a2a; padding:6px 10px; border-radius:4px; }
+        .chart-container { margin-top:20px; background-color:#1e1e1e; padding:15px; border-radius:8px; }
+    </style>
+</head>
+<body>
+
+<header><h1>Fabric Behaviour Simulation</h1></header>
+
+<nav>
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('fabric_input') }}">Add Fabric</a>
+    <a href="{{ url_for('fabric_passport') }}">Fabric Passport</a>
+    <a href="{{ url_for('fabric_behaviour') }}">Simulate</a>
+    <a href="{{ url_for('fabric_comparison') }}">Compare</a>
+</nav>
+
+<div class="container">
+    <!-- Simulation Panel -->
+    <div class="sim-box">
+        <label for="category">Category (optional)</label>
+        <select id="category">
+            <option value="">All Categories</option>
+            <option value="Apparel">Apparel</option>
+            <option value="Home Textile">Home Textile</option>
+            <option value="Industrial">Industrial</option>
+            <option value="Accessories">Accessories</option>
+        </select>
+
+        <label for="fabric_select">Select Fabric</label>
+        <select id="fabric_select">
+            <option value="">-- Choose Fabric --</option>
+            {% for fabric in fabrics %}
+                <option value="{{ fabric.name }}">{{ fabric.name }} ({{ fabric.type }})</option>
+            {% endfor %}
+        </select>
+
+        <label for="temp">Temperature (°C)</label>
+        <input type="number" id="temp" value="25">
+
+        <label for="moisture">Moisture (% RH)</label>
+        <input type="number" id="moisture" value="50">
+
+        <label for="stretch">Stretch (% elongation)</label>
+        <input type="number" id="stretch" value="0">
+
+        <label for="sunlight">Sunlight (hours)</label>
+        <input type="number" id="sunlight" value="2">
+
+        <label for="wind">Wind (km/h)</label>
+        <input type="number" id="wind" value="5">
+
+        <button onclick="runSimulation()">Run Simulation</button>
+        <button id="downloadBtn" style="display:none;" onclick="downloadCSV()">Download CSV</button>
+
+        <div class="chart-container">
+            <canvas id="resultChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Recommendation Panel -->
+    <div class="rec-box">
+        <h3>Recommended Fabrics</h3>
+        <input type="text" id="usageSearch" placeholder="Type usage (e.g., 'summer wear')" onkeyup="recommendFabrics()">
+        <ul id="recommendList"></ul>
+    </div>
+</div>
+
+<script>
+let fabrics = {{ fabrics|tojson }};
+let lastSimResult = null;
+
+// Populate fabric dropdown — always list all fabrics
+function updateFabricOptions() {
+    const sel = document.getElementById('fabric_select');
+    sel.innerHTML = '<option value="">-- Choose Fabric --</option>';
+    fabrics.forEach(f => {
+        let opt = document.createElement('option');
+        opt.value = f.name;
+        opt.text = `${f.name} (${f.type})`;
+        sel.appendChild(opt);
+    });
+}
+
+// Run simulation logic
+function runSimulation() {
+    const name = document.getElementById('fabric_select').value;
+    if (!name) { alert("Select a fabric!"); return; }
+    let fab = fabrics.find(f => f.name === name);
+    const temp = +document.getElementById('temp').value;
+    const moisture = +document.getElementById('moisture').value;
+    const stretch = +document.getElementById('stretch').value;
+    const sunlight = +document.getElementById('sunlight').value;
+    const wind = +document.getElementById('wind').value;
+    let base = Object.values(fab.composition).reduce((a,b)=>a+b,0)/100;
+
+    lastSimResult = {
+        shrinkage: +(temp*0.05*base + moisture*0.03).toFixed(2),
+        stretch: +(stretch*0.8*base).toFixed(2),
+        softness: +(100-(sunlight*0.5 + wind*0.2)).toFixed(2),
+        durability: +(50 + (base*50)).toFixed(2)
+    };
+
+    fab.last_simulation = lastSimResult;
+    updateChart(lastSimResult);
+    document.getElementById('downloadBtn').style.display = "block";
+}
+
+// Chart update
+let chartInstance = null;
+function updateChart(res) {
+    const ctx = document.getElementById('resultChart').getContext('2d');
+    if(chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+        type:'bar',
+        data:{
+            labels:['Shrinkage %','Stretch %','Softness','Durability'],
+            datasets:[{ 
+                label:'Simulation Result', 
+                data:[res.shrinkage,res.stretch,res.softness,res.durability],
+                backgroundColor:['#ff6384','#36a2eb','#ffce56','#4bc0c0'] 
+            }]
+        },
+        options:{ responsive:true, plugins:{ legend:{ display:false } } }
+    });
+}
+
+// CSV download
+function downloadCSV() {
+    const name = document.getElementById('fabric_select').value;
+    const res = lastSimResult;
+    let csv = `Fabric,Shrinkage %,Stretch %,Softness,Durability\n${name},${res.shrinkage},${res.stretch},${res.softness},${res.durability}`;
+    let blob = new Blob([csv], {type:'text/csv'});
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${name}_simulation.csv`;
+    a.click();
+}
+
+// Recommend fabrics by usage or description
+function recommendFabrics() {
+    const query = document.getElementById('usageSearch').value.toLowerCase();
+    const list = document.getElementById('recommendList');
+    list.innerHTML = '';
+    fabrics.forEach(f => {
+        if (f.usage.toLowerCase().includes(query) || f.description.toLowerCase().includes(query)) {
+            let li = document.createElement('li');
+            li.textContent = `${f.name} — ${f.usage}`;
+            list.appendChild(li);
+        }
+    });
+}
+
+// Initialize dropdown on load
+updateFabricOptions();
+</script>
+
+</body>
+</html>

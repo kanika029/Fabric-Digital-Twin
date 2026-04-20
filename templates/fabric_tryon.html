@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fabric 2D Try-On</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+        h1 { text-align: center; margin-bottom: 30px; }
+        .tryon-container { display: flex; flex-direction: column; align-items: center; }
+        .fabric-select { margin-bottom: 20px; }
+        .fabric-avatar { width: 300px; height: 400px; object-fit: cover; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); margin-bottom: 20px; }
+        .fabric-details { background: #fff; padding: 15px; border-radius: 10px; width: 320px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .detail-title { font-weight: bold; margin-top: 10px; }
+        @media screen and (max-width: 600px) { .fabric-avatar { width: 90%; height: auto; } .fabric-details { width: 90%; } }
+    </style>
+    <script>
+        function updateFabric() {
+            var select = document.getElementById('fabricSelect');
+            var index = select.selectedIndex;
+            var fabrics = {{ fabrics|tojson }};
+            var fabric = fabrics[index];
+
+            // Update avatar image
+            var img = document.getElementById('avatarImg');
+            img.src = '/static/images/' + fabric.name.toLowerCase() + '.jpg';
+
+            // Update composition/variants
+            var compDiv = document.getElementById('compositionDiv');
+            if(fabric.type === 'Single') {
+                compDiv.innerHTML = fabric.composition + '<br>Variants: ' + fabric.variants.join(', ');
+            } else {
+                var html = '';
+                for(var mat in fabric.composition){
+                    html += mat + ': ' + fabric.composition[mat] + '%<br>';
+                }
+                compDiv.innerHTML = html;
+            }
+
+            // Update usage and description
+            document.getElementById('usageDiv').innerHTML = fabric.usage || 'N/A';
+            document.getElementById('descDiv').innerHTML = fabric.description || 'N/A';
+        }
+
+        window.onload = function() {
+            updateFabric();  // load first fabric by default
+        };
+    </script>
+</head>
+<body>
+    <h1>Fabric 2D Try-On</h1>
+    <div class="tryon-container">
+        <div class="fabric-select">
+            <label for="fabricSelect">Select Fabric:</label>
+            <select id="fabricSelect" onchange="updateFabric()">
+                {% for fabric in fabrics %}
+                    <option value="{{ fabric.name }}">{{ fabric.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <img id="avatarImg" class="fabric-avatar" src="" alt="Fabric Avatar">
+
+        <div class="fabric-details">
+            <div class="detail-title">Composition / Variants:</div>
+            <div id="compositionDiv"></div>
+
+            <div class="detail-title">Usage:</div>
+            <div id="usageDiv"></div>
+
+            <div class="detail-title">Description:</div>
+            <div id="descDiv"></div>
+        </div>
+    </div>
+</body>
+</html>
